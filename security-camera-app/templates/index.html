@@ -1,0 +1,309 @@
+{% extends "base.html" %}
+
+{% block title %}Security Dashboard{% endblock %}
+
+{% block content %}
+<div class="row mb-4">
+    <div class="col-md-12">
+        <div class="card border-0 shadow-sm">
+            <div class="card-body">
+                <h2 class="card-title">
+                    <i class="fas fa-home me-2"></i>
+                    Security Dashboard
+                </h2>
+                <div class="alert alert-{{ mode_info.color }}" role="alert">
+                    <div class="d-flex align-items-center">
+                        <div class="security-indicator me-3 bg-{{ mode_info.color }}">
+                            <i class="fas fa-{{ mode_info.icon }}"></i>
+                        </div>
+                        <div>
+                            <h5 class="mb-1">System Status: <strong>{{ current_mode|upper }}</strong></h5>
+                            <p class="mb-0">{{ mode_info.description }}</p>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<div class="row">
+    <!-- Security Mode Controls -->
+    <div class="col-md-6 mb-4">
+        <div class="card border-0 shadow-sm h-100">
+            <div class="card-header bg-primary text-white">
+                <h5 class="mb-0">
+                    <i class="fas fa-sliders-h me-2"></i>
+                    Security Mode
+                </h5>
+            </div>
+            <div class="card-body">
+                <p class="text-muted mb-3">Choose the appropriate security level for your needs:</p>
+                
+                <div class="d-flex flex-column gap-3">
+                    <!-- OFF Mode -->
+                    <div class="mode-selector" data-mode="off">
+                        <div class="form-check form-switch">
+                            <input class="form-check-input" type="radio" name="securityMode" id="modeOff" 
+                                   {% if current_mode == 'off' %}checked{% endif %}>
+                            <label class="form-check-label d-flex align-items-center" for="modeOff">
+                                <div class="mode-icon bg-secondary me-3">
+                                    <i class="fas fa-power-off"></i>
+                                </div>
+                                <div>
+                                    <h6 class="mb-0">OFF</h6>
+                                    <small class="text-muted">System completely inactive</small>
+                                </div>
+                            </label>
+                        </div>
+                    </div>
+                    
+                    <!-- LOW Mode -->
+                    <div class="mode-selector" data-mode="low">
+                        <div class="form-check form-switch">
+                            <input class="form-check-input" type="radio" name="securityMode" id="modeLow"
+                                   {% if current_mode == 'low' %}checked{% endif %}>
+                            <label class="form-check-label d-flex align-items-center" for="modeLow">
+                                <div class="mode-icon bg-warning me-3">
+                                    <i class="fas fa-shield-alt"></i>
+                                </div>
+                                <div>
+                                    <h6 class="mb-0">LOW</h6>
+                                    <small class="text-muted">Reduced sensitivity, fewer notifications</small>
+                                </div>
+                            </label>
+                        </div>
+                    </div>
+                    
+                    <!-- HIGH Mode -->
+                    <div class="mode-selector" data-mode="high">
+                        <div class="form-check form-switch">
+                            <input class="form-check-input" type="radio" name="securityMode" id="modeHigh"
+                                   {% if current_mode == 'high' %}checked{% endif %}>
+                            <label class="form-check-label d-flex align-items-center" for="modeHigh">
+                                <div class="mode-icon bg-danger me-3">
+                                    <i class="fas fa-shield-alt"></i>
+                                </div>
+                                <div>
+                                    <h6 class="mb-0">HIGH</h6>
+                                    <small class="text-muted">Maximum sensitivity, immediate alerts</small>
+                                </div>
+                            </label>
+                        </div>
+                    </div>
+                </div>
+               
+            <div class="card-footer">
+                <button id="triggerManualCapture" class="btn btn-primary">
+                    <i class="fas fa-camera me-2"></i>
+                    Manual Capture
+                </button>
+            </div>
+            
+              
+        </div>
+        </div>
+    </div>
+
+    <!-- Camera Feed -->
+    <div class="col-md-6 mb-4">
+        <div class="card border-0 shadow-sm h-100">
+            <div class="card-header bg-primary text-white">
+                <h5 class="mb-0">
+                    <i class="fas fa-camera me-2"></i>
+                    Camera Feed
+                </h5>
+            </div>
+            <div class="card-body d-flex flex-column align-items-center justify-content-center">
+                {% if image_exists %}
+                    <div class="position-relative camera-feed-container">
+                        <img src="/latest.jpg?rand={{ range(1000, 9999) | random }}" 
+                             class="img-fluid rounded camera-feed" 
+                             alt="Security Camera Feed"
+                             id="cameraFeed">
+                        <div class="camera-info">
+                            <span class="badge bg-dark">
+                                <i class="fas fa-clock me-1"></i>
+                                <span id="imageTimestamp">{{ image_timestamp }}</span>
+                            </span>
+                        </div>
+                    </div>
+                    {% if detection_result %}
+                    <div class="mt-3 detection-result 
+                        {% if detection_result.triggered %}alert-danger
+                        {% elif detection_result.detected %}alert-warning
+                        {% else %}alert-success{% endif %} p-2 rounded w-100">
+                        {% if detection_result.detected %}
+                            <div class="d-flex align-items-center">
+                                <div class="detection-icon 
+                                    {% if detection_result.triggered %}bg-danger
+                                    {% else %}bg-warning{% endif %} me-2">
+                                    <i class="fas fa-user-shield"></i>
+                                </div>
+                                <div>
+                                    <strong>Person detected</strong>
+                                    <div>Confidence: {{ detection_result.confidence }} 
+                                        (Threshold: {{ detection_result.threshold }})
+                                    </div>
+                                    <div>
+                                        {% if detection_result.triggered %}
+                                            <span class="text-danger">
+                                                <i class="fas fa-bell me-1"></i>
+                                                Alert triggered!
+                                            </span>
+                                        {% else %}
+                                            <span class="text-muted">
+                                                <i class="fas fa-info-circle me-1"></i>
+                                                Below threshold, no alert
+                                            </span>
+                                        {% endif %}
+                                    </div>
+                                </div>
+                            </div>
+                        {% else %}
+                            <div class="d-flex align-items-center">
+                                <div class="detection-icon bg-success me-2">
+                                    <i class="fas fa-check-circle"></i>
+                                </div>
+                                <div>
+                                    <strong>No people detected</strong>
+                                    <div class="text-muted">Area is clear</div>
+
+                                </div>
+                            </div>
+                        {% endif %}
+                    </div>
+                    {% endif %}
+                {% else %}
+                    <div class="text-center empty-state">
+                        <i class="fas fa-camera-slash fa-4x text-muted mb-3"></i>
+                        <h5>No Images Available</h5>
+                        <p class="text-muted">Use the Manual Capture button to take your first image</p>
+                    </div>
+                {% endif %}
+            </div>
+            <div class="card-footer text-center">
+                <span class="text-muted" id="captureStatus">
+                    <i class="fas fa-info-circle me-1"></i>
+                    Waiting for new captures...
+                </span>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Quick Actions -->
+<div class="row">
+    <div class="col-md-12 mb-4">
+        <div class="card border-0 shadow-sm">
+            <div class="card-header bg-dark text-white">
+                <h5 class="mb-0">
+                    <i class="fas fa-bolt me-2"></i>
+                    Quick Actions
+                </h5>
+            </div>
+            <div class="card-body">
+                <div class="row">
+                    <div class="col-md-3 mb-3 mb-md-0">
+                        <div class="d-grid">
+                            <button id="refreshImageBtn" class="btn btn-outline-primary">
+                                <i class="fas fa-sync me-2"></i>
+                                Refresh Image
+                            </button>
+                        </div>
+                    </div>
+                    <div class="col-md-3 mb-3 mb-md-0">
+                        <div class="d-grid">
+                            <button id="testNotificationBtn" class="btn btn-outline-warning">
+                                <i class="fas fa-bell me-2"></i>
+                                Test Notification
+                            </button>
+                        </div>
+                    </div>
+                    <div class="col-md-3 mb-3 mb-md-0">
+                        <div class="d-grid">
+                            <button id="setHighAlertBtn" class="btn btn-outline-danger">
+                                <i class="fas fa-exclamation-triangle me-2"></i>
+                                Set High Alert
+                            </button>
+                        </div>
+                    </div>
+                    <div class="col-md-3">
+                        <div class="d-grid">
+                            <a href="/photos" class="btn btn-outline-success">
+                                <i class="fas fa-images me-2"></i>
+                                View All Photos
+                            </a>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- System Activity Log -->
+<div class="row">
+    <div class="col-md-12 mb-4">
+        <div class="card border-0 shadow-sm">
+            <div class="card-header bg-primary text-white d-flex justify-content-between align-items-center">
+                <h5 class="mb-0">
+                    <i class="fas fa-history me-2"></i>
+                    Recent Activity
+                </h5>
+                <a href="/logs" class="btn btn-sm btn-outline-light">
+                    <i class="fas fa-external-link-alt me-1"></i>
+                    View All
+                </a>
+            </div>
+            <div class="table-responsive">
+                <table class="table table-hover m-0">
+                    <thead class="table-light">
+                        <tr>
+                            <th scope="col" width="180">Time</th>
+                            <th scope="col" width="150">Action</th>
+                            <th scope="col">Details</th>
+                            <th scope="col" width="80">Level</th>
+                        </tr>
+                    </thead>
+                    <tbody id="recentActivityBody">
+                        {% for log in activity_log[:5] %}
+                        <tr>
+                            <td>
+                                <small class="text-muted">{{ log.timestamp }}</small>
+                            </td>
+                            <td>
+                                <strong>{{ log.action }}</strong>
+                            </td>
+                            <td>{{ log.details }}</td>
+                            <td>
+                                {% if log.level == 'info' %}
+                                <span class="badge bg-info text-dark">Info</span>
+                                {% elif log.level == 'success' %}
+                                <span class="badge bg-success">Success</span>
+                                {% elif log.level == 'warning' %}
+                                <span class="badge bg-warning text-dark">Warning</span>
+                                {% elif log.level == 'danger' %}
+                                <span class="badge bg-danger">Alert</span>
+                                {% else %}
+                                <span class="badge bg-secondary">{{ log.level }}</span>
+                                {% endif %}
+                            </td>
+                        </tr>
+                        {% else %}
+                        <tr>
+                            <td colspan="4" class="text-center py-4">
+                                <div class="text-muted">
+                                    <i class="fas fa-info-circle me-2"></i>
+                                    No activity logs available yet
+                                </div>
+                            </td>
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

@@ -1,0 +1,318 @@
+{% extends "base.html" %}
+
+{% block title %}Saved Photos{% endblock %}
+
+{% block extra_css %}
+<style>
+    .photo-card {
+        transition: transform 0.2s;
+        cursor: pointer;
+    }
+    
+    .photo-card:hover {
+        transform: scale(1.02);
+    }
+    
+    .photo-grid {
+        display: grid;
+        grid-template-columns: repeat(auto-fill, minmax(250px, 1fr));
+        grid-gap: 1rem;
+    }
+    
+    .modal-fullscreen-image {
+        max-height: 80vh;
+        max-width: 100%;
+    }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="row mb-4">
+    <div class="col-lg-12">
+        <div class="card border-0 shadow-sm">
+            <div class="card-body">
+                <div class="d-flex justify-content-between align-items-center">
+                    <h2 class="card-title mb-0">
+                        <i class="fas fa-images me-2"></i>
+                        Saved Photos
+                    </h2>
+                    <div>
+                        <a href="/" class="btn btn-outline-primary btn-sm">
+                            <i class="fas fa-arrow-left me-1"></i>
+                            Back to Dashboard
+                        </a>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<div class="row mb-4">
+    <div class="col-12">
+        <div class="card border-0 shadow-sm">
+            <div class="card-header bg-light">
+                <div class="d-flex justify-content-between align-items-center">
+                    <div>
+                        <i class="fas fa-folder-open me-2"></i>
+                        <strong>Photo Gallery</strong>
+                    </div>
+                    <div class="btn-group btn-group-sm">
+                        <button class="btn btn-outline-secondary active" onclick="filterPhotos('all')">All</button>
+                        <button class="btn btn-outline-secondary" onclick="filterPhotos('manual')">Manual</button>
+                        <button class="btn btn-outline-secondary" onclick="filterPhotos('capture')">Auto</button>
+                    </div>
+                </div>
+            </div>
+            <div class="card-body" id="photoGallery">
+                <div class="text-center py-5" id="loadingMessage">
+                    <div class="spinner-border text-primary" role="status">
+                        <span class="visually-hidden">Loading...</span>
+                    </div>
+                    <p class="mt-2 text-muted">Loading photos...</p>
+                </div>
+                
+                <div class="text-center py-5 d-none" id="noPhotosMessage">
+                    <div class="text-muted">
+                        <i class="fas fa-camera fa-3x mb-3"></i>
+                        <p>No photos available yet</p>
+                        <a href="/" class="btn btn-primary mt-2">
+                            <i class="fas fa-camera me-1"></i>
+                            Take a Photo
+                        </a>
+                    </div>
+                </div>
+                
+                <div class="photo-grid d-none" id="photoGrid">
+                    <!-- Photos will be loaded here dynamically -->
+                </div>
+            </div>
+            <div class="card-footer d-flex justify-content-between align-items-center">
+                <span id="photoCount" class="text-muted">
+                    <i class="fas fa-info-circle me-1"></i>
+                    0 photos found
+                </span>
+                <button id="refreshBtn" class="btn btn-sm btn-outline-secondary" onclick="loadPhotos()">
+                    <i class="fas fa-sync-alt me-1"></i>
+                    Refresh
+                </button>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Photo Modal -->
+<div class="modal fade" id="photoModal" tabindex="-1" aria-labelledby="photoModalLabel" aria-hidden="true">
+    <div class="modal-dialog modal-xl">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title" id="photoModalLabel">Photo Details</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+            </div>
+            <div class="modal-body text-center">
+                <img src="" class="modal-fullscreen-image" id="modalImage" alt="Camera capture">
+                <div class="mt-3">
+                    <div class="row">
+                        <div class="col-md-6">
+                            <div class="text-start">
+                                <p><strong>Filename:</strong> <span id="modalFilename"></span></p>
+                                <p><strong>Captured:</strong> <span id="modalTimestamp"></span></p>
+                            </div>
+                        </div>
+                        <div class="col-md-6">
+                            <div class="text-start">
+                                <p><strong>Size:</strong> <span id="modalSize"></span></p>
+                                <p><strong>Type:</strong> <span id="modalType"></span></p>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            <div class="modal-footer">
+                <a href="#" class="btn btn-primary" id="downloadBtn" download>
+                    <i class="fas fa-download me-1"></i>
+                    Download
+                </a>
+                <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Close</button>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+    let allPhotos = [];
+    
+    // Load photos when page loads
+    document.addEventListener('DOMContentLoaded', function() {
+        loadPhotos();
+    });
+    
+    // Filter photos by type
+    function filterPhotos(type) {
+        const photoGrid = document.getElementById('photoGrid');
+        const noPhotosMessage = document.getElementById('noPhotosMessage');
+        
+        // Update active button
+        document.querySelectorAll('.btn-group .btn').forEach(btn => {
+            btn.classList.remove('active');
+        });
+        event.target.classList.add('active');
+        
+        // Filter the photos
+        let filteredPhotos = allPhotos;
+        if (type !== 'all') {
+            filteredPhotos = allPhotos.filter(photo => photo.filename.includes(type));
+        }
+        
+        // Display message if no photos match filter
+        if (filteredPhotos.length === 0) {
+            photoGrid.classList.add('d-none');
+            noPhotosMessage.classList.remove('d-none');
+            document.getElementById('photoCount').innerHTML = `
+                <i class="fas fa-info-circle me-1"></i>
+                0 photos found
+            `;
+            return;
+        }
+        
+        // Update UI
+        photoGrid.classList.remove('d-none');
+        noPhotosMessage.classList.add('d-none');
+        
+        // Clear existing photos
+        photoGrid.innerHTML = '';
+        
+        // Add filtered photos
+        filteredPhotos.forEach(photo => {
+            addPhotoCard(photo);
+        });
+        
+        // Update count
+        document.getElementById('photoCount').innerHTML = `
+            <i class="fas fa-info-circle me-1"></i>
+            ${filteredPhotos.length} photo${filteredPhotos.length !== 1 ? 's' : ''} found
+        `;
+    }
+    
+    // Load photos via API
+    function loadPhotos() {
+        const loadingMessage = document.getElementById('loadingMessage');
+        const photoGrid = document.getElementById('photoGrid');
+        const noPhotosMessage = document.getElementById('noPhotosMessage');
+        
+        // Show loading and hide other elements
+        loadingMessage.classList.remove('d-none');
+        photoGrid.classList.add('d-none');
+        noPhotosMessage.classList.add('d-none');
+        
+        // Clear existing photos
+        photoGrid.innerHTML = '';
+        
+        fetch('/api/photos')
+            .then(response => response.json())
+            .then(photos => {
+                // Hide loading
+                loadingMessage.classList.add('d-none');
+                
+                // Save all photos
+                allPhotos = photos;
+                
+                if (photos.length === 0) {
+                    noPhotosMessage.classList.remove('d-none');
+                    document.getElementById('photoCount').innerHTML = `
+                        <i class="fas fa-info-circle me-1"></i>
+                        0 photos found
+                    `;
+                    return;
+                }
+                
+                // Show photo grid
+                photoGrid.classList.remove('d-none');
+                
+                // Add photos to the grid
+                photos.forEach(photo => {
+                    addPhotoCard(photo);
+                });
+                
+                // Update count
+                document.getElementById('photoCount').innerHTML = `
+                    <i class="fas fa-info-circle me-1"></i>
+                    ${photos.length} photo${photos.length !== 1 ? 's' : ''} found
+                `;
+            })
+            .catch(error => {
+                console.error('Error fetching photos:', error);
+                loadingMessage.classList.add('d-none');
+                
+                // Show error message
+                photoGrid.innerHTML = `
+                    <div class="alert alert-danger">
+                        <i class="fas fa-exclamation-circle me-2"></i>
+                        Error loading photos: ${error.message}
+                    </div>
+                `;
+                photoGrid.classList.remove('d-none');
+                
+                showToast('Failed to load photos', 'error');
+            });
+    }
+    
+    // Add a photo card to the grid
+    function addPhotoCard(photo) {
+        const photoGrid = document.getElementById('photoGrid');
+        
+        // Format date for display
+        const photoDate = new Date(photo.timestamp);
+        const formattedDate = photoDate.toLocaleString();
+        
+        // Calculate human-readable file size
+        const fileSizeKB = Math.round(photo.size / 1024);
+        const fileSize = fileSizeKB < 1024 ? `${fileSizeKB} KB` : `${(fileSizeKB / 1024).toFixed(1)} MB`;
+        
+        // Determine photo type (manual or automatic)
+        const isManual = photo.filename.includes('manual');
+        const photoType = isManual ? 'Manual Capture' : 'Auto Capture';
+        const badgeClass = isManual ? 'bg-primary' : 'bg-success';
+        
+        // Create photo card
+        const photoCard = document.createElement('div');
+        photoCard.className = 'photo-card card h-100 border-0 shadow-sm';
+        photoCard.innerHTML = `
+            <img src="${photo.url}" class="card-img-top" alt="Security camera capture">
+            <div class="card-body">
+                <div class="d-flex justify-content-between align-items-start mb-2">
+                    <h6 class="card-title mb-0">${photo.filename}</h6>
+                    <span class="badge ${badgeClass}">${isManual ? 'Manual' : 'Auto'}</span>
+                </div>
+                <p class="card-text text-muted small">
+                    <i class="far fa-clock me-1"></i> ${formattedDate}
+                </p>
+            </div>
+            <div class="card-footer bg-transparent">
+                <button class="btn btn-sm btn-outline-primary w-100" onclick="showPhotoDetails('${photo.url}', '${photo.filename}', '${formattedDate}', '${fileSize}', '${photoType}')">
+                    <i class="fas fa-search me-1"></i>
+                    View
+                </button>
+            </div>
+        `;
+        
+        photoGrid.appendChild(photoCard);
+    }
+    
+    // Show photo details in modal
+    function showPhotoDetails(url, filename, timestamp, size, type) {
+        document.getElementById('modalImage').src = url;
+        document.getElementById('modalFilename').textContent = filename;
+        document.getElementById('modalTimestamp').textContent = timestamp;
+        document.getElementById('modalSize').textContent = size;
+        document.getElementById('modalType').textContent = type;
+        document.getElementById('downloadBtn').href = url;
+        
+        // Show the modal
+        const photoModal = new bootstrap.Modal(document.getElementById('photoModal'));
+        photoModal.show();
+    }
+</script>
+{% endblock %}

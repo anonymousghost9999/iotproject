@@ -1,0 +1,154 @@
+/* Global Styles */
+:root {
+    --off-color: #6c757d;
+    --low-color: #ffc107;
+    --high-color: #dc3545;
+    --safe-color: #198754;
+}
+
+body {
+    font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+    background-color: #f8f9fa;
+}
+
+/* Security Indicator */
+.security-indicator {
+    width: 50px;
+    height: 50px;
+    border-radius: 50%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    color: white;
+    font-size: 1.5rem;
+}
+
+.mode-icon {
+    width: 40px;
+    height: 40px;
+    border-radius: 50%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    color: white;
+    font-size: 1rem;
+}
+
+/* Camera Feed Styling */
+.camera-feed-container {
+    position: relative;
+    max-width: 100%;
+    box-shadow: 0 4px 8px rgba(0, 0, 0, 0.1);
+    border-radius: 4px;
+    overflow: hidden;
+}
+
+.camera-feed {
+    display: block;
+    max-width: 100%;
+    height: auto;
+}
+
+.camera-info {
+    position: absolute;
+    bottom: 10px;
+    right: 10px;
+    z-index: 10;
+}
+
+/* Mode Selector */
+.mode-selector {
+    padding: 10px;
+    border-radius: 8px;
+    transition: all 0.2s ease;
+    cursor: pointer;
+}
+
+.mode-selector:hover {
+    background-color: rgba(0, 0, 0, 0.03);
+}
+
+.form-check-input[type="radio"]:checked + .form-check-label .mode-icon {
+    box-shadow: 0 0 0 3px rgba(var(--bs-primary-rgb), 0.25);
+}
+
+/* Detection Result */
+.detection-result {
+    border-left: 4px solid;
+}
+
+.detection-result.alert-danger {
+    border-left-color: var(--high-color);
+}
+
+.detection-result.alert-warning {
+    border-left-color: var(--low-color);
+}
+
+.detection-result.alert-success {
+    border-left-color: var(--safe-color);
+}
+
+.detection-icon {
+    width: 36px;
+    height: 36px;
+    border-radius: 50%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    color: white;
+    font-size: 1rem;
+}
+
+/* Empty State */
+.empty-state {
+    padding: 2rem;
+    color: #6c757d;
+}
+
+/* Animation for loading states */
+@keyframes pulse {
+    0% { opacity: 1; }
+    50% { opacity: 0.5; }
+    100% { opacity: 1; }
+}
+
+.loading {
+    animation: pulse 1.5s infinite;
+}
+
+/* Make cards consistent height */
+.card {
+    height: 100%;
+    transition: transform 0.2s ease, box-shadow 0.2s ease;
+}
+
+.card:hover {
+    transform: translateY(-2px);
+    box-shadow: 0 6px 15px rgba(0, 0, 0, 0.1) !important;
+}
+
+/* Make form elements larger and more touch-friendly */
+.form-check-input, .btn {
+    cursor: pointer;
+}
+
+.form-check-input[type="radio"] {
+    width: 1.2em;
+    height: 1.2em;
+}
+
+/* Responsive adjustments */
+@media (max-width: 767.98px) {
+    .security-indicator {
+        width: 40px;
+        height: 40px;
+        font-size: 1.2rem;
+    }
+    
+    .mode-icon {
+        width: 30px;
+        height: 30px;
+        font-size: 0.8rem;
+    }
+}

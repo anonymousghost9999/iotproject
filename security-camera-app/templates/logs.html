@@ -1,0 +1,225 @@
+{% extends "base.html" %}
+
+{% block title %}Activity Logs{% endblock %}
+
+{% block content %}
+<div class="row mb-4">
+    <div class="col-lg-12">
+        <div class="card border-0 shadow-sm">
+            <div class="card-body">
+                <div class="d-flex justify-content-between align-items-center">
+                    <h2 class="card-title mb-0">
+                        <i class="fas fa-list me-2"></i>
+                        Activity Logs
+                    </h2>
+                    <div>
+                        <a href="/" class="btn btn-outline-primary btn-sm">
+                            <i class="fas fa-arrow-left me-1"></i>
+                            Back to Dashboard
+                        </a>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<div class="row">
+    <div class="col-lg-12">
+        <div class="card border-0 shadow-sm">
+            <div class="card-header bg-light">
+                <div class="d-flex justify-content-between align-items-center">
+                    <div>
+                        <i class="fas fa-history me-2"></i>
+                        <strong>System Activity</strong>
+                    </div>
+                    <div class="btn-group btn-group-sm">
+                        <button class="btn btn-outline-secondary active" onclick="filterLogs('all')">All</button>
+                        <button class="btn btn-outline-success" onclick="filterLogs('success')">Success</button>
+                        <button class="btn btn-outline-warning" onclick="filterLogs('warning')">Warnings</button>
+                        <button class="btn btn-outline-danger" onclick="filterLogs('danger')">Alerts</button>
+                    </div>
+                </div>
+            </div>
+            <div class="table-responsive">
+                <table class="table table-hover">
+                    <thead class="table-light">
+                        <tr>
+                            <th scope="col" width="190">Time</th>
+                            <th scope="col" width="150">Action</th>
+                            <th scope="col">Details</th>
+                            <th scope="col" width="80">Level</th>
+                        </tr>
+                    </thead>
+                    <tbody id="logsTableBody">
+                        {% for log in logs %}
+                        <tr class="log-entry log-level-{{ log.level }}">
+                            <td>
+                                <small class="text-muted">{{ log.timestamp }}</small>
+                            </td>
+                            <td>
+                                <strong>{{ log.action }}</strong>
+                            </td>
+                            <td>{{ log.details }}</td>
+                            <td>
+                                {% if log.level == 'info' %}
+                                <span class="badge bg-info text-dark">Info</span>
+                                {% elif log.level == 'success' %}
+                                <span class="badge bg-success">Success</span>
+                                {% elif log.level == 'warning' %}
+                                <span class="badge bg-warning text-dark">Warning</span>
+                                {% elif log.level == 'danger' %}
+                                <span class="badge bg-danger">Alert</span>
+                                {% else %}
+                                <span class="badge bg-secondary">{{ log.level }}</span>
+                                {% endif %}
+                            </td>
+                        </tr>
+                        {% else %}
+                        <tr>
+                            <td colspan="4" class="text-center py-4">
+                                <div class="text-muted">
+                                    <i class="fas fa-info-circle me-2"></i>
+                                    No activity logs available yet
+                                </div>
+                            </td>
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+            <div class="card-footer text-muted d-flex justify-content-between">
+                <span>
+                    <i class="fas fa-info-circle me-1"></i>
+                    Showing up to 100 most recent log entries
+                </span>
+                <button id="autoRefreshBtn" class="btn btn-sm btn-outline-secondary" onclick="toggleAutoRefresh()">
+                    <i class="fas fa-sync-alt me-1"></i>
+                    <span id="refreshText">Auto-refresh Off</span>
+                </button>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+    let autoRefreshEnabled = false;
+    let refreshInterval;
+    
+    // Function to filter logs by level
+    function filterLogs(level) {
+        const rows = document.querySelectorAll('.log-entry');
+        
+        rows.forEach(row => {
+            if (level === 'all') {
+                row.style.display = '';
+            } else {
+                if (row.classList.contains(`log-level-${level}`)) {
+                    row.style.display = '';
+                } else {
+                    row.style.display = 'none';
+                }
+            }
+        });
+        
+        // Update active button
+        document.querySelectorAll('.btn-group .btn').forEach(btn => {
+            btn.classList.remove('active');
+        });
+        event.target.classList.add('active');
+    }
+    
+    // Toggle auto-refresh
+    function toggleAutoRefresh() {
+        autoRefreshEnabled = !autoRefreshEnabled;
+        const refreshBtn = document.getElementById('autoRefreshBtn');
+        const refreshText = document.getElementById('refreshText');
+        
+        if (autoRefreshEnabled) {
+            refreshText.textContent = 'Auto-refresh On';
+            refreshBtn.classList.remove('btn-outline-secondary');
+            refreshBtn.classList.add('btn-outline-primary');
+            
+            // Set up auto-refresh every 5 seconds
+            refreshInterval = setInterval(fetchLogs, 5000);
+        } else {
+            refreshText.textContent = 'Auto-refresh Off';
+            refreshBtn.classList.remove('btn-outline-primary');
+            refreshBtn.classList.add('btn-outline-secondary');
+            
+            // Clear the interval
+            clearInterval(refreshInterval);
+        }
+    }
+    
+    // Fetch logs via API
+    function fetchLogs() {
+        fetch('/api/logs')
+            .then(response => response.json())
+            .then(logs => {
+                const tbody = document.getElementById('logsTableBody');
+                
+                // Clear existing rows
+                tbody.innerHTML = '';
+                
+                if (logs.length === 0) {
+                    tbody.innerHTML = `
+                        <tr>
+                            <td colspan="4" class="text-center py-4">
+                                <div class="text-muted">
+                                    <i class="fas fa-info-circle me-2"></i>
+                                    No activity logs available yet
+                                </div>
+                            </td>
+                        </tr>
+                    `;
+                    return;
+                }
+                
+                // Add new rows
+                logs.forEach(log => {
+                    const row = document.createElement('tr');
+                    row.className = `log-entry log-level-${log.level}`;
+                    
+                    let badgeClass = 'bg-secondary';
+                    let badgeText = log.level;
+                    
+                    if (log.level === 'info') {
+                        badgeClass = 'bg-info text-dark';
+                        badgeText = 'Info';
+                    } else if (log.level === 'success') {
+                        badgeClass = 'bg-success';
+                        badgeText = 'Success';
+                    } else if (log.level === 'warning') {
+                        badgeClass = 'bg-warning text-dark';
+                        badgeText = 'Warning';
+                    } else if (log.level === 'danger') {
+                        badgeClass = 'bg-danger';
+                        badgeText = 'Alert';
+                    }
+                    
+                    row.innerHTML = `
+                        <td>
+                            <small class="text-muted">${log.timestamp}</small>
+                        </td>
+                        <td>
+                            <strong>${log.action}</strong>
+                        </td>
+                        <td>${log.details || ''}</td>
+                        <td>
+                            <span class="badge ${badgeClass}">${badgeText}</span>
+                        </td>
+                    `;
+                    
+                    tbody.appendChild(row);
+                });
+            })
+            .catch(error => {
+                console.error('Error fetching logs:', error);
+                showToast('Failed to fetch activity logs', 'error');
+            });
+    }
+</script>
+{% endblock %}

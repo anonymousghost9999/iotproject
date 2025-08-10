@@ -1,0 +1,136 @@
+{% extends "base.html" %}
+
+{% block title %}ESP32 Camera Setup{% endblock %}
+
+{% block content %}
+<div class="row mb-4">
+    <div class="col-md-12">
+        <div class="card border-0 shadow-sm">
+            <div class="card-body">
+                <h2 class="card-title">
+                    <i class="fas fa-camera me-2"></i>
+                    ESP32-CAM Setup
+                </h2>
+                <div class="alert alert-info" role="alert">
+                    <div class="d-flex align-items-center">
+                        <div class="me-3">
+                            <i class="fas fa-info-circle fa-2x"></i>
+                        </div>
+                        <div>
+                            <h5 class="mb-1">ESP32 Camera Configuration</h5>
+                            <p class="mb-0">Follow these instructions to connect your ESP32-CAM to this server.</p>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<div class="row">
+    <div class="col-md-6 mb-4">
+        <div class="card border-0 shadow-sm h-100">
+            <div class="card-header bg-primary text-white">
+                <h5 class="mb-0">
+                    <i class="fas fa-cog me-2"></i>
+                    Server Information
+                </h5>
+            </div>
+            <div class="card-body">
+                <p class="text-muted mb-3">Use these values to configure your ESP32-CAM:</p>
+                
+                <div class="mb-3">
+                    <div class="input-group">
+                        <span class="input-group-text">Server URL</span>
+                        <input type="text" class="form-control" readonly value="{{ request.host_url }}" id="serverUrl">
+                        <button class="btn btn-outline-secondary" type="button" onclick="copyToClipboard('serverUrl')">
+                            <i class="fas fa-copy"></i>
+                        </button>
+                    </div>
+                    <small class="text-muted">The base URL of this server</small>
+                </div>
+                
+                <div class="mb-3">
+                    <div class="input-group">
+                        <span class="input-group-text">Upload Endpoint</span>
+                        <input type="text" class="form-control" readonly value="{{ request.host_url }}upload" id="uploadUrl">
+                        <button class="btn btn-outline-secondary" type="button" onclick="copyToClipboard('uploadUrl')">
+                            <i class="fas fa-copy"></i>
+                        </button>
+                    </div>
+                    <small class="text-muted">Send camera images to this endpoint</small>
+                </div>
+                
+                <div class="mb-3">
+                    <div class="input-group">
+                        <span class="input-group-text">Config Endpoint</span>
+                        <input type="text" class="form-control" readonly value="{{ request.host_url }}esp-config" id="configUrl">
+                        <button class="btn btn-outline-secondary" type="button" onclick="copyToClipboard('configUrl')">
+                            <i class="fas fa-copy"></i>
+                        </button>
+                    </div>
+                    <small class="text-muted">Get current configuration from this endpoint</small>
+                </div>
+            </div>
+            <div class="card-footer">
+                <a href="/esp-test" target="_blank" class="btn btn-primary">
+                    <i class="fas fa-plug me-2"></i>
+                    Test Connection
+                </a>
+            </div>
+        </div>
+    </div>
+
+    <div class="col-md-6 mb-4">
+        <div class="card border-0 shadow-sm h-100">
+            <div class="card-header bg-primary text-white">
+                <h5 class="mb-0">
+                    <i class="fas fa-code me-2"></i>
+                    ESP32 Code Updates
+                </h5>
+            </div>
+            <div class="card-body">
+                <p class="text-muted mb-3">Update your ESP32 code with these changes:</p>
+                
+                <div class="mb-3">
+                    <label class="form-label">Update your flaskServerURL variable:</label>
+                    <pre class="bg-light p-3 rounded"><code>// Replace with your server URL (from above)
+const char* flaskServerURL = "{{ request.host_url }}upload";</code></pre>
+                </div>
+                
+                <div class="alert alert-warning">
+                    <i class="fas fa-exclamation-triangle me-2"></i>
+                    <strong>Important:</strong> Make sure your ESP32 and this server are on the same network, or the ESP32 can reach this server's IP address.
+                </div>
+                
+                <h6 class="mt-4">Troubleshooting Tips:</h6>
+                <ul class="text-muted">
+                    <li>Verify the ESP32 is connected to WiFi</li>
+                    <li>Check that the server URL is correct</li>
+                    <li>Try pinging the server from another device on the same network</li>
+                    <li>Check for any firewall settings that might block connections</li>
+                </ul>
+            </div>
+            <div class="card-footer">
+                <a href="/" class="btn btn-outline-primary">
+                    <i class="fas fa-arrow-left me-2"></i>
+                    Back to Dashboard
+                </a>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+function copyToClipboard(elementId) {
+    const element = document.getElementById(elementId);
+    element.select();
+    document.execCommand('copy');
+    
+    // Show toast notification
+    showToast(`Copied: ${element.value}`, 'success');
+}
+</script>
+{% endblock %}
