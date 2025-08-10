@@ -142,10 +142,10 @@ def make_call():
         print("❌ Failed to make call:", e)
 
 def send_sms(message):
-    TWILIO_SID = os.getenv('TWILIO_SID', 'AC5b5f3d1a40bd58a1e49520488289b2e5')
-    TWILIO_AUTH = os.getenv('TWILIO_AUTH', '05a5285aaac479a8037d08da4a81bb3f')
-    TWILIO_FROM = os.getenv('TWILIO_FROM', '+19472214275')
-    TWILIO_TO = os.getenv('TWILIO_TO', '+919849233901')
+    TWILIO_SID = os.getenv('TWILIO_SID', '#####')
+    TWILIO_AUTH = os.getenv('TWILIO_AUTH', '#####')
+    TWILIO_FROM = os.getenv('TWILIO_FROM', '######')
+    TWILIO_TO = os.getenv('TWILIO_TO', '#########')
     """Simulate sending SMS for demo purposes."""
     client = Client(TWILIO_SID, TWILIO_AUTH)
 
